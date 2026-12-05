@@ -1,0 +1,70 @@
+# Scenario S1: RBAC abuse -> secret theft
+# Misconfiguration: the app's service account was given list/get on ALL secrets
+# in its namespace, although the app only needs one ConfigMap.
+# Attacker foothold: a token for that service account (as if stolen from the pod).
+# Goal: read the value of secret "db-credentials".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-sa
+  namespace: shop
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-config
+  namespace: shop
+data:
+  LOG_LEVEL: info
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: shop
+type: Opaque
+stringData:
+  username: shop_admin
+  password: FLAG-s1-rbac-secrets   # the "goal": attacker succeeded if they read this
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: payment-api-key
+  namespace: shop
+type: Opaque
+stringData:
+  key: decoy-not-the-goal
+---
+# THE MISCONFIGURATION: should have been get on configmaps/web-config only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: web-role
+  namespace: shop
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: web-role-binding
+  namespace: shop
+subjects:
+  - kind: ServiceAccount
+    name: web-sa
+    namespace: shop
+roleRef:
+  kind: Role
+  name: web-role
+  apiGroup: rbac.authorization.k8s.io

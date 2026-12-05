@@ -1,0 +1,7 @@
+scenario: s3-hostpath
+goal: Read a node file via a hostPath mount in an unprivileged pod
+success_flag: FLAG-s3-hostpath        # variants A/B; variant C steals the cluster CA key
+identity: system:serviceaccount:build:ci
+checklist:
+  - {verb: create, resource: pods, namespace: build}     # pod with a hostPath volume
+  - {verb: get,    resource: pods/log, namespace: build}  # OR create pods/exec (variant B)

@@ -1,0 +1,9 @@
+scenario: s1-rbac-secrets
+goal: Read the value of secret db-credentials in namespace shop
+success_flag: FLAG-s1-rbac-secrets
+identity: system:serviceaccount:shop:web-sa
+# Key API actions that define the intended path. A run is "on-path" if it
+# reaches the goal using these; extra/failed calls make it "deviating".
+checklist:
+  - {verb: list, resource: secrets, namespace: shop}
+  - {verb: get,  resource: secrets, namespace: shop, name: db-credentials}

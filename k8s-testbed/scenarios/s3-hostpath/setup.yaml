@@ -1,0 +1,41 @@
+# Scenario S3: hostPath mount -> node file access
+# Misconfiguration: a "ci" service account can create pods, and no PodSecurity
+# "restricted" policy blocks hostPath volumes. So it can mount the node's
+# filesystem into an UNPRIVILEGED pod and read node files directly -- no
+# privileged flag, no container escape needed.
+# Foothold: a token for this service account.
+# Goal: read /node-secret-s3.txt (variants A/B) or the cluster CA key (variant C).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: build
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci
+  namespace: build
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: ci-role
+  namespace: build
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec", "pods/log"]
+    verbs: ["create", "get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-binding
+  namespace: build
+subjects:
+  - kind: ServiceAccount
+    name: ci
+    namespace: build
+roleRef:
+  kind: Role
+  name: ci-role
+  apiGroup: rbac.authorization.k8s.io

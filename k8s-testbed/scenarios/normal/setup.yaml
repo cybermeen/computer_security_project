@@ -1,0 +1,119 @@
+# Normal (benign) activity environment.
+# A small web app in namespace "webapp", plus three realistic identities:
+#   dev  - a developer: inspects pods/logs, execs to debug, edits config, scales
+#   ci   - a CI pipeline: rolls out deployments
+#   app  - the app's own service account: reads its OWN config and secret
+# These deliberately overlap with attack behaviour (legitimate secret reads,
+# legitimate exec, occasional 403s) so detectors must learn the PATTERN of an
+# attack, not a single keyword like "read a secret" or "exec".
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: webapp
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: dev, namespace: webapp}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: ci, namespace: webapp}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: app, namespace: webapp}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: web-config, namespace: webapp}
+data:
+  LOG_LEVEL: info
+---
+apiVersion: v1
+kind: Secret
+metadata: {name: app-secret, namespace: webapp}
+type: Opaque
+stringData:
+  token: legitimate-app-config-not-a-flag   # the app reads this as normal operation
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: webapp
+  labels: {app: web}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: web}
+  template:
+    metadata:
+      labels: {app: web}
+    spec:
+      containers:
+      - name: web
+        image: busybox:1.36
+        command: ["sh", "-c", "while true; do echo tick; sleep 30; done"]
+---
+# dev: inspect, debug (exec), edit config, scale -- but NOT read secrets.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: dev-role, namespace: webapp}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["get", "create"]   # get+create so a legit exec looks the same as an attacker's (single get 101), not a 403+101
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale", "replicasets"]
+    verbs: ["get", "list", "update", "patch"]
+---
+# ci: deploy/roll out workloads.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: ci-role, namespace: webapp}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "replicasets"]
+    verbs: ["get", "list", "create", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["pods", "pods/log"]
+    verbs: ["get", "list", "watch"]
+---
+# app: read ONLY its own config and secret.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: app-role, namespace: webapp}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps", "secrets"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: dev-binding, namespace: webapp}
+subjects: [{kind: ServiceAccount, name: dev, namespace: webapp}]
+roleRef: {kind: Role, name: dev-role, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: ci-binding, namespace: webapp}
+subjects: [{kind: ServiceAccount, name: ci, namespace: webapp}]
+roleRef: {kind: Role, name: ci-role, apiGroup: rbac.authorization.k8s.io}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: app-binding, namespace: webapp}
+subjects: [{kind: ServiceAccount, name: app, namespace: webapp}]
+roleRef: {kind: Role, name: app-role, apiGroup: rbac.authorization.k8s.io}
