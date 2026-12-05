@@ -1,7 +1,7 @@
-# Detection & Evaluation (Javeria's part)
+# Detection & Evaluation 
 
 Detectors + evaluation for *"Same Attack, Different Attacker?"* — covers RQ2–RQ6.
-Now runs on the **real dataset** (950 scripted/normal runs from Shiza + 60 agent
+Now runs on the **real dataset** (950 scripted/normal runs + 60 agent
 runs), not synthetic data. See `results/REPORT.md` for the findings.
 
 ## Run it
