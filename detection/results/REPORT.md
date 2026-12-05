@@ -1,4 +1,4 @@
-# Detection & Evaluation — findings (Javeria)
+# Detection & Evaluation — findings
 
 Results of running three audit-log detectors on the full dataset (500 normal,
 450 scripted-attack, 60 agent-attack runs across three scenarios). Figures:
