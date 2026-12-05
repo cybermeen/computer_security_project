@@ -1,20 +1,24 @@
 This detection/ folder is Javeria's part (detectors + evaluation).
-It does NOT bundle the dataset — the shared repo/testbed already holds the runs,
-audit logs, and labeled_events files. To reproduce:
+It does NOT bundle the dataset — the shared repo/testbed holds the runs, audit
+logs, and labeled_events files. To reproduce:
 
     pip install -r requirements.txt
     python src/run_full.py <path-to>/labeled_events_all.jsonl   # RQ2–RQ5
     python src/plots.py                                         # regenerates figures
 
-Entry point is run_full.py. The results/ folder already contains the outputs
-(tables, figures, REPORT.md) from the full dataset (500 normal + 450 script + 60
-agent runs), so teammates can read the findings without rerunning anything.
+Entry point is run_full.py. results/ already contains the outputs (tables,
+figures, REPORT.md) from the full dataset (500 normal + 450 script + 60 agent).
+
+RQ6 (evasion pilot) handoff for the teammate running the agent:
+    results/frozen_detector.pkl   — the frozen target (supervised RF, no agents)
+    src/score_run.py              — load_detector() + score_one_run(events)
+  "An alert fired" = attack probability >= 0.5. No retraining needed.
 
 Files kept for reference only (NOT part of the real results):
-  src/make_synthetic_data.py, src/run_demo.py  — fake-data scaffold from before
-      the real data existed.
-  src/run_real.py  — an earlier pass on the first data drop (no agent runs yet),
-      superseded by run_full.py.
+    src/make_synthetic_data.py, src/run_demo.py  — fake-data scaffold from before
+        the real data existed.
+    src/run_real.py  — earlier pass on the first data drop (no agents), superseded
+        by run_full.py.
 
 Environment: Python 3.10+ and the libraries in requirements.txt. The detection
 code is OS-independent — it does not depend on the Ubuntu/kind version used to

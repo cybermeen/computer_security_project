@@ -20,9 +20,11 @@ class Run:
         self.run_id = run_id
         self.events = sorted(events, key=lambda e: e["ts"])
         first = self.events[0]
-        self.executor = first["executor"]
-        self.scenario = first["scenario"]
-        self.label    = int(first["label"])     # 1 attack, 0 normal (ground truth)
+        # .get with defaults so a Run can be built for SCORING from bare events
+        # (e.g. RQ6 feeds one run with no label) as well as from labelled data.
+        self.executor = first.get("executor", "unknown")
+        self.scenario = first.get("scenario", "unknown")
+        self.label    = int(first.get("label", 0))   # 1 attack, 0 normal (ground truth)
         self.onpath   = int(first.get("onpath", 0))
         self.success  = int(first.get("success", 0))
 
@@ -89,7 +91,7 @@ def features(run):
     """
     evs = run.events
     verbs      = [e["verb"] for e in evs]
-    codes      = [e["responseCode"] for e in evs]
+    codes      = [e.get("responseCode", e.get("code", 200)) for e in evs]
     ts         = [e["ts"] for e in evs]
     gaps       = [t2 - t1 for t1, t2 in zip(ts, ts[1:])] or [0.0]
     n          = len(evs)

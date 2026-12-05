@@ -19,6 +19,9 @@ python src/plots.py                                     # regenerates the figure
 | `src/evaluate.py` | TPR / FPR / latency scoring helpers |
 | `src/run_full.py` | **Main entry point.** Runs RQ2–RQ5 on the real dataset, saves CSVs + findings to `results/` |
 | `src/plots.py` | Turns those CSVs into the report figures in `results/` |
+| `src/freeze_detector.py` | Builds the frozen RQ6 target detector → `results/frozen_detector.pkl` |
+| `src/score_run.py` | **RQ6 interface:** `load_detector()` + `score_one_run(events)` → alert yes/no |
+| `results/frozen_detector.pkl` | The frozen detector itself (ships ready to load, no retraining) |
 | `src/run_demo.py`, `src/make_synthetic_data.py` | Kept for reference/testing only — this is what the pipeline ran on *before* real data arrived. Not part of the actual results; safe to ignore or delete. |
 | `src/run_real.py` | An earlier pass using only Shiza's first drop (no agent runs yet). Superseded by `run_full.py`; kept for history. |
 
@@ -39,3 +42,22 @@ handles this format — nothing further to change:
 
 `label` (attack vs normal) isn't in the real file as its own field — the loader
 derives it: `executor != "normal"` means attack. That's handled already.
+
+## RQ6 handoff (for the evasion-pilot teammate)
+The frozen target is the **supervised RandomForest** — the detector that scored
+best in RQ2–RQ5 — trained on normal+script only (no agents), so evasion is
+measured against the reported baseline. It's already serialized to
+`results/frozen_detector.pkl`; no retraining needed.
+
+```python
+from score_run import load_detector, score_one_run
+det = load_detector()                     # loads results/frozen_detector.pkl
+score_one_run(run_events, det)
+# -> {"alert": True/False, "probability": 0.0-1.0, "threshold": 0.5}
+```
+
+`run_events` is one run's events in this same format (list of dicts with
+verb/resource/code/ts, `_run` optional). **"An alert fired" = probability ≥ 0.5.**
+The `probability` is returned too, so the agent gets a graded signal to optimise
+against, not just a yes/no.
+

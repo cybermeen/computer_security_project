@@ -120,6 +120,11 @@ class Supervised:
         Xs = self.scaler.transform([feature_row(run)])
         return int(self.model.predict(Xs)[0]), None
 
+    def predict_proba(self, run):
+        """Attack probability in [0,1] for one run -- the graded signal RQ6 needs."""
+        Xs = self.scaler.transform([feature_row(run)])
+        return float(self.model.predict_proba(Xs)[0][1])
+
     def importances(self):
         """Which behaviour features matter most (handy for RQ5)."""
         if self.kind == "rf":
