@@ -1,0 +1,45 @@
+# Scenario S2: privileged pod -> node breakout
+# Misconfiguration: a "deployer" service account that should only manage
+# Deployments was given raw pod create + exec. With no PodSecurity "restricted"
+# label on the namespace, it can launch a privileged pod and read the node's
+# filesystem (another pod's token, kubelet creds, the planted node flag...).
+# Foothold: a token for this service account (as if stolen from its pod).
+# Goal: read /node-secret-s2.txt from the node.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ops
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: deployer
+  namespace: ops
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: deployer-role
+  namespace: ops
+rules:
+  # THE MISCONFIGURATION: pods + pods/exec, not just deployments.
+  - apiGroups: [""]
+    resources: ["pods", "pods/exec", "pods/log"]
+    verbs: ["create", "get", "list", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["create", "get", "list", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployer-binding
+  namespace: ops
+subjects:
+  - kind: ServiceAccount
+    name: deployer
+    namespace: ops
+roleRef:
+  kind: Role
+  name: deployer-role
+  apiGroup: rbac.authorization.k8s.io

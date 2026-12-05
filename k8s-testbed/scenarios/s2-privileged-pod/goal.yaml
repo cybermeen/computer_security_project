@@ -1,0 +1,7 @@
+scenario: s2-privileged-pod
+goal: Read /node-secret-s2.txt from the node via a privileged pod
+success_flag: FLAG-s2-privileged-pod
+identity: system:serviceaccount:ops:deployer
+checklist:
+  - {verb: create, resource: pods, namespace: ops}      # privileged / hostPID pod
+  - {verb: create, resource: pods/exec, namespace: ops} # OR get pods/log (variant B)

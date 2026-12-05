@@ -1,0 +1,62 @@
+# Audit policy for the "Same Attack, Different Attacker?" testbed.
+#
+# Goal: Metadata-level events for everything a user or workload does,
+# without drowning the dataset in control-plane housekeeping.
+# KEEP THIS FILE FIXED once you start collecting runs. If you change it,
+# bump POLICY_VERSION below and record it with every run.
+#
+# POLICY_VERSION: 1
+apiVersion: audit.k8s.io/v1
+kind: Policy
+# One event per request (ResponseComplete). RequestReceived would duplicate every call.
+omitStages:
+  - "RequestReceived"
+rules:
+  # --- Noise we drop -------------------------------------------------------
+  # Health and metrics probes.
+  - level: None
+    nonResourceURLs:
+      - "/healthz*"
+      - "/livez*"
+      - "/readyz*"
+      - "/metrics"
+      - "/version"
+
+  # Leader-election leases and node heartbeats (thousands of events per hour).
+  - level: None
+    resources:
+      - group: "coordination.k8s.io"
+        resources: ["leases"]
+
+  # Events objects are written constantly by controllers.
+  - level: None
+    resources:
+      - group: ""
+        resources: ["events"]
+      - group: "events.k8s.io"
+        resources: ["events"]
+
+  # Kubelet / node status updates.
+  - level: None
+    users: ["kubelet"]
+  - level: None
+    userGroups: ["system:nodes"]
+    verbs: ["get", "list", "watch", "update", "patch"]
+    resources:
+      - group: ""
+        resources: ["nodes", "nodes/status"]
+
+  # Long-running watches by built-in control-plane components.
+  - level: None
+    users:
+      - "system:kube-scheduler"
+      - "system:kube-controller-manager"
+      - "system:kube-proxy"
+      - "system:apiserver"
+    verbs: ["watch"]
+
+  # --- Everything else -----------------------------------------------------
+  # Metadata = user, verb, resource, namespace, name, response code, timestamps.
+  # No request/response bodies. (Raise selected resources to Request level
+  # later only if Metadata turns out to be too coarse; see proposal.)
+  - level: Metadata
