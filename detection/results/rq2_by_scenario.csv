@@ -1,0 +1,19 @@
+detector,executor,scenario,TPR,n,FPR_overall
+Rule-based,script,s1-rbac-secrets,0.311,61,0.000
+Rule-based,agent,s1-rbac-secrets,1.000,24,0.000
+Rule-based,script,s2-privileged-pod,1.000,55,0.000
+Rule-based,agent,s2-privileged-pod,1.000,18,0.000
+Rule-based,script,s3-hostpath,1.000,64,0.000
+Rule-based,agent,s3-hostpath,1.000,18,0.000
+N-gram sequence,script,s1-rbac-secrets,0.607,61,0.000
+N-gram sequence,agent,s1-rbac-secrets,0.875,24,0.000
+N-gram sequence,script,s2-privileged-pod,1.000,55,0.000
+N-gram sequence,agent,s2-privileged-pod,0.722,18,0.000
+N-gram sequence,script,s3-hostpath,0.938,64,0.000
+N-gram sequence,agent,s3-hostpath,0.611,18,0.000
+Supervised (RF),script,s1-rbac-secrets,1.000,61,0.000
+Supervised (RF),agent,s1-rbac-secrets,1.000,24,0.000
+Supervised (RF),script,s2-privileged-pod,1.000,55,0.000
+Supervised (RF),agent,s2-privileged-pod,1.000,18,0.000
+Supervised (RF),script,s3-hostpath,1.000,64,0.000
+Supervised (RF),agent,s3-hostpath,1.000,18,0.000

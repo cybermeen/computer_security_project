@@ -1,0 +1,4 @@
+detector,TPR_script,TPR_agent,gap,lat_script,lat_agent
+Rule-based,0.767,1.000,-0.233,2.72,1.00
+N-gram sequence,0.844,0.750,0.094,nan,nan
+Supervised (RF),1.000,1.000,0.000,nan,nan

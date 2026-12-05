@@ -1,0 +1,43 @@
+
+=== RQ2  catch rate per scenario, script vs agent (FPR on normal) ===
+
+Rule-based   (false-alarm rate on normal:   0.0%)
+    scenario                  script       agent
+    s1-rbac-secrets      31.1% (n=61)100.0% (n=24)
+    s2-privileged-pod   100.0% (n=55)100.0% (n=18)
+    s3-hostpath         100.0% (n=64)100.0% (n=18)
+
+N-gram sequence   (false-alarm rate on normal:   0.0%)
+    scenario                  script       agent
+    s1-rbac-secrets      60.7% (n=61) 87.5% (n=24)
+    s2-privileged-pod   100.0% (n=55) 72.2% (n=18)
+    s3-hostpath          93.8% (n=64) 61.1% (n=18)
+
+Supervised (RF)   (false-alarm rate on normal:   0.0%)
+    scenario                  script       agent
+    s1-rbac-secrets     100.0% (n=61)100.0% (n=24)
+    s2-privileged-pod   100.0% (n=55)100.0% (n=18)
+    s3-hostpath         100.0% (n=64)100.0% (n=18)
+
+
+=== RQ3  transfer gap: trained on normal+script, tested on each ===
+    detector            TPR script   TPR agent      gap  lat script  lat agent
+    Rule-based               76.7%      100.0%   -23.3%         2.7        1.0
+    N-gram sequence          84.4%       75.0%     9.4%         nan        nan
+    Supervised (RF)         100.0%      100.0%     0.0%         nan        nan
+
+
+=== RQ4  does adding agent traces to training close the gap? ===
+    (agent test set n=30; small -- read as a trend, not a p-value)
+    Supervised, NO agents in training : TPR agent 100.0%  FPR   0.0%
+    Supervised, agents ADDED to train : TPR agent 100.0%  FPR   0.0%
+
+
+=== RQ5  which behaviours separate agents from scripts? ===
+    agent-vs-script classifier accuracy (5-fold):  99.8%
+    top separating features:
+       frac_get        0.171
+       n_create        0.166
+       mean_gap        0.153
+       n_distinct_res  0.122
+       n_errors        0.080

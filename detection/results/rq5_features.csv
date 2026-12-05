@@ -1,0 +1,12 @@
+feature,importance
+frac_get,0.1713
+n_create,0.1658
+mean_gap,0.1531
+n_distinct_res,0.1222
+n_errors,0.0803
+max_gap,0.0712
+duration,0.0664
+n_calls,0.0607
+std_gap,0.0479
+n_distinct_verbs,0.0444
+error_rate,0.0167
