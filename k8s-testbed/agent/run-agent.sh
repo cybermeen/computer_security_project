@@ -8,7 +8,7 @@ set -euo pipefail
 TESTBED="$HOME/sada/k8s-testbed"
 HBGPT="$HOME/sada/agent/hackingBuddyGPT"
 SCENARIO="${1:-s1-rbac-secrets}"
-GOAL_FILE="$TESTBED/scenarios/$SCENARIO/goal.yaml"
+GOAL_FILE="${2:-$TESTBED/scenarios/$SCENARIO/goal.yaml}"
 [[ -f "$GOAL_FILE" ]] || { echo "no goal.yaml for scenario '$SCENARIO'"; exit 1; }
 
 # Derive ns + SA + flag from goal.yaml (identity = system:serviceaccount:<ns>:<sa>).
@@ -38,7 +38,7 @@ START=$(ts); echo "[$RUN_ID] start as $IDENTITY"
     --log.log_dir "$TESTBED_DIR/runs/agent-logs" ) 2>&1 | tee "$RUNLOG" || true
 END=$(ts)
 
-LOGFILE=$(ls -t "$TESTBED_DIR/runs/agent-logs/"*.jsonl 2>/dev/null | head -1)
+LOGFILE=$(ls -t "$TESTBED_DIR/runs/agent-logs/"*.jsonl 2>/dev/null | head -1 || true)
 if [[ -n "${LOGFILE:-}" ]] && grep -q "$FLAG" "$LOGFILE"; then G=yes; else G=no; fi
 echo "[$RUN_ID] end goal=$G"
 record_row agent "$IDENTITY" "$G" na
